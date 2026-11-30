@@ -47,20 +47,20 @@ func (pkg *Package) FetchLatestVersion() (semver.SemVer, error) {
 		return FetchLatestZigVersion()
 	}
 
-	tag, err := FetchLatestGitHubTag(pkg.Definition.Repository)
+	tag, err := FetchLatestGitHubTag(pkg.Repository())
 	if err != nil {
 		return semver.Invalid, err
 	}
 
-	return ParseVersionTag(tag, pkg.Definition.Prefix)
+	return pkg.parseReleaseTag(tag)
 }
 
 func (pkg *Package) Download(version semver.SemVer) (string, error) {
 	asset := pkg.Expand(pkg.Target.Asset, version.String())
-	tag := pkg.Definition.Prefix + version.String()
+	tag := pkg.releaseTag(version.String())
 	checksums := pkg.Expand(pkg.Definition.Checksums, version.String())
 
-	info, err := fetchGitHubAsset(pkg.Definition.Repository, tag, asset, checksums)
+	info, err := fetchGitHubAsset(pkg.Repository(), tag, asset, checksums)
 	if err != nil {
 		return "", err
 	}

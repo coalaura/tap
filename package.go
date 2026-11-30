@@ -81,7 +81,7 @@ func (pkg *Package) installVersion(version semver.SemVer) error {
 		return err
 	}
 
-	err = pkg.RecordVariant()
+	err = pkg.RecordInstallation(version)
 	if err != nil {
 		return err
 	}
@@ -113,6 +113,15 @@ func (pkg *Package) IsInstalled() (bool, error) {
 		installed = true
 	}
 
+	if !installed && pkg.hasInstallerRevision() {
+		config, err := ReadConfig()
+		if err != nil {
+			return false, err
+		}
+
+		installed = config.Packages[pkg.Definition.Name].Release != ""
+	}
+
 	return installed, nil
 }
 
@@ -140,7 +149,7 @@ func (pkg *Package) Remove() error {
 	}
 
 	if !installed {
-		err = pkg.RemoveVariantRecord()
+		err = pkg.RemoveInstallationRecord()
 		if err != nil {
 			return err
 		}
@@ -181,7 +190,7 @@ func (pkg *Package) Remove() error {
 		return err
 	}
 
-	err = pkg.RemoveVariantRecord()
+	err = pkg.RemoveInstallationRecord()
 	if err != nil {
 		return err
 	}
@@ -198,7 +207,13 @@ func (pkg *Package) Expand(value, version string) string {
 		extension = ".exe"
 	}
 
-	replacer := strings.NewReplacer("{name}", pkg.Definition.Name, "{binary}", pkg.Definition.Binary, "{version}", version, "{tag}", pkg.Definition.Prefix+version, "{os}", runtime.GOOS, "{arch}", runtime.GOARCH, "{ext}", extension, "{variant}", pkg.Variant)
+	tag := pkg.releaseTag(version)
+
+	if pkg.hasInstallerRevision() {
+		version, _, _ = strings.Cut(version, "-")
+	}
+
+	replacer := strings.NewReplacer("{name}", pkg.Definition.Name, "{binary}", pkg.Definition.Binary, "{version}", version, "{tag}", tag, "{os}", runtime.GOOS, "{arch}", runtime.GOARCH, "{ext}", extension, "{variant}", pkg.Variant)
 
 	return replacer.Replace(value)
 }

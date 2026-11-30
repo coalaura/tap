@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=./schema.json
+
+description: A lightweight and flexible command-line JSON processor
+repository: jqlang/jq
+prefix: jq-

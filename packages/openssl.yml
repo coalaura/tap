@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=./schema.json
+
+description: TLS and cryptography command-line toolkit
+repository: userdocs/openssl
+prefix: openssl-
+args: [version]
+platforms:
+  linux-amd64:
+    asset: x86_64-linux-musl.tar.xz
+  windows-amd64:
+    repository: openssl/installer
+    tag: publish/{version}-{revision}
+    installer: msi
+    asset: OpenSSL-x64-hybridCRT-{version}.msi
+    path: '{programfiles}/OpenSSL Library/bin/openssl.exe'

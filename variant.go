@@ -5,13 +5,17 @@ import (
 	"encoding/hex"
 	"errors"
 	"io"
+	"maps"
 	"os"
 	"runtime"
 	"strings"
+
+	"github.com/coalaura/semver"
 )
 
-type variantRecord struct {
-	Variant string `yaml:"variant"`
+type installationRecord struct {
+	Variant string `yaml:"variant,omitempty"`
+	Release string `yaml:"release,omitempty"`
 	SHA256  string `yaml:"sha256"`
 }
 
@@ -20,10 +24,7 @@ func (pkg *Package) InstalledVariant() (string, error) {
 		return pkg.Variant, nil
 	}
 
-	configMutex.Lock()
 	config, err := ReadConfig()
-	configMutex.Unlock()
-
 	if err != nil {
 		return "", err
 	}
@@ -51,8 +52,8 @@ func (pkg *Package) InstalledVariant() (string, error) {
 	return record.Variant, nil
 }
 
-func (pkg *Package) RecordVariant() error {
-	if !pkg.hasDistinctVariants() {
+func (pkg *Package) RecordInstallation(version semver.SemVer) error {
+	if !pkg.hasDistinctVariants() && !pkg.hasInstallerRevision() {
 		return nil
 	}
 
@@ -64,32 +65,40 @@ func (pkg *Package) RecordVariant() error {
 	configMutex.Lock()
 	defer configMutex.Unlock()
 
-	config, err := ReadConfig()
+	config, err := readConfig()
 	if err != nil {
 		return err
 	}
 
 	if config.Packages == nil {
-		config.Packages = make(map[string]variantRecord, 1)
+		config.Packages = make(map[string]installationRecord, 1)
+	} else {
+		config.Packages = maps.Clone(config.Packages)
 	}
 
-	config.Packages[pkg.Definition.Name] = variantRecord{
+	record := installationRecord{
 		Variant: pkg.Variant,
 		SHA256:  digest,
 	}
 
-	return WriteConfig(config)
+	if pkg.hasInstallerRevision() {
+		record.Release = version.String()
+	}
+
+	config.Packages[pkg.Definition.Name] = record
+
+	return writeConfig(config)
 }
 
-func (pkg *Package) RemoveVariantRecord() error {
-	if len(pkg.Definition.Variants) == 0 {
+func (pkg *Package) RemoveInstallationRecord() error {
+	if len(pkg.Definition.Variants) == 0 && !pkg.hasInstallerRevision() {
 		return nil
 	}
 
 	configMutex.Lock()
 	defer configMutex.Unlock()
 
-	config, err := ReadConfig()
+	config, err := readConfig()
 	if err != nil {
 		return err
 	}
@@ -108,9 +117,10 @@ func (pkg *Package) RemoveVariantRecord() error {
 		return err
 	}
 
+	config.Packages = maps.Clone(config.Packages)
 	delete(config.Packages, pkg.Definition.Name)
 
-	return WriteConfig(config)
+	return writeConfig(config)
 }
 
 func (pkg *Package) hasDistinctVariants() bool {

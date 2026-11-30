@@ -12,11 +12,16 @@ import (
 )
 
 type Config struct {
-	GitHubToken string                   `yaml:"github_token,omitempty"`
-	Packages    map[string]variantRecord `yaml:"packages,omitempty"`
+	GitHubToken string                        `yaml:"github_token,omitempty"`
+	Packages    map[string]installationRecord `yaml:"packages,omitempty"`
 }
 
-var configMutex sync.Mutex
+var (
+	configMutex     sync.Mutex
+	cachedConfig    Config
+	configLoaded    bool
+	configLoadError error
+)
 
 func ConfigPath() (string, error) {
 	home, err := UserHomeDir()
@@ -28,6 +33,23 @@ func ConfigPath() (string, error) {
 }
 
 func ReadConfig() (Config, error) {
+	configMutex.Lock()
+	defer configMutex.Unlock()
+
+	return readConfig()
+}
+
+// Callers hold configMutex and treat returned package maps as immutable snapshots.
+func readConfig() (Config, error) {
+	if !configLoaded {
+		cachedConfig, configLoadError = loadConfig()
+		configLoaded = true
+	}
+
+	return cachedConfig, configLoadError
+}
+
+func loadConfig() (Config, error) {
 	path, err := ConfigPath()
 	if err != nil {
 		return Config{}, err
@@ -67,7 +89,8 @@ func ReadConfig() (Config, error) {
 	return config, nil
 }
 
-func WriteConfig(config Config) error {
+// Callers hold configMutex and copy package maps before modifying them.
+func writeConfig(config Config) error {
 	path, err := ConfigPath()
 	if err != nil {
 		return err
@@ -112,5 +135,14 @@ func WriteConfig(config Config) error {
 		return err
 	}
 
-	return writeError(ReplaceFile(file.Name(), path))
+	err = ReplaceFile(file.Name(), path)
+	if err != nil {
+		return writeError(err)
+	}
+
+	cachedConfig = config
+	configLoadError = nil
+	configLoaded = true
+
+	return nil
 }

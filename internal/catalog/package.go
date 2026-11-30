@@ -17,6 +17,8 @@ type Package struct {
 }
 
 type Target struct {
+	Repository string `yaml:"repository"`
+	Tag        string `yaml:"tag"`
 	Installer  string `yaml:"installer"`
 	Asset      string `yaml:"asset"`
 	Executable string `yaml:"executable"`

@@ -153,6 +153,10 @@ func validateVariants(definition *catalog.Package) error {
 			if target.Installer != "" {
 				return fmt.Errorf("variant %s: installers must be shared with the package", name)
 			}
+
+			if target.Repository != "" || target.Tag != "" {
+				return fmt.Errorf("variant %s: release sources must be shared with the package", name)
+			}
 		}
 
 		targets := make(map[string]catalog.Target, len(definition.Platforms))
@@ -188,6 +192,30 @@ func validateVariants(definition *catalog.Package) error {
 }
 
 func validateTarget(definition *catalog.Package, platform string, target *catalog.Target) error {
+	if target.Repository != "" || target.Tag != "" {
+		if definition.Source != "github" {
+			return errors.New("platform release overrides require the github source")
+		}
+	}
+
+	if target.Repository != "" {
+		owner, repository, ok := strings.Cut(target.Repository, "/")
+		if !ok || !validRepositoryPart(owner) || !validRepositoryPart(repository) {
+			return errors.New("repository must be owner/name")
+		}
+	}
+
+	if target.Tag != "" {
+		prefix, suffix, found := strings.Cut(target.Tag, "{version}")
+		if !found || strings.ContainsAny(prefix, "{}") || suffix != "" && suffix != "-{revision}" {
+			return errors.New("tag must be a prefix followed by {version} and optionally -{revision}")
+		}
+
+		if suffix != "" && target.Installer != "msi" {
+			return errors.New("installer revisions require the msi installer")
+		}
+	}
+
 	switch target.Installer {
 	case "":
 	case "msi":

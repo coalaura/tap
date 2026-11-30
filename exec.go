@@ -36,7 +36,21 @@ func (pkg *Package) ResolveCurrentVersion() (semver.SemVer, error) {
 		}
 	}
 
-	return pkg.ResolveBinaryVersion(pkg.Path)
+	version, err := pkg.ResolveBinaryVersion(pkg.Path)
+	if err != nil || !pkg.hasInstallerRevision() {
+		return version, err
+	}
+
+	release, err := pkg.InstalledRelease()
+	if err != nil {
+		return semver.Invalid, err
+	}
+
+	if !pkg.binaryVersion(release).Equal(version) {
+		return semver.Invalid, errors.New("installed binary does not match the recorded installer release")
+	}
+
+	return release, nil
 }
 
 func (pkg *Package) ResolveBinaryVersion(path string) (semver.SemVer, error) {
@@ -49,6 +63,8 @@ func (pkg *Package) ResolveBinaryVersion(path string) (semver.SemVer, error) {
 }
 
 func (pkg *Package) ValidateBinary(path string, expected semver.SemVer) error {
+	expected = pkg.binaryVersion(expected)
+
 	version, err := pkg.ResolveBinaryVersion(path)
 	if err != nil {
 		return err

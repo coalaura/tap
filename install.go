@@ -33,7 +33,7 @@ func (pkg *Package) Install(version semver.SemVer) error {
 	defer os.Remove(path)
 
 	if pkg.Target.Installer == "msi" {
-		return pkg.InstallMSI(path)
+		return pkg.installMSIRelease(path, version)
 	}
 
 	directory, err := os.MkdirTemp("", "tap-*")

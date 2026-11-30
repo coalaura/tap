@@ -169,6 +169,8 @@
 					"platforms": {
 						"additionalProperties": {
 							"properties": {
+								"repository": {"const": ""},
+								"tag": {"const": ""},
 								"path": {"const": "", "default": ""}
 							}
 						}
@@ -231,6 +233,16 @@
 			"type": "object",
 			"additionalProperties": false,
 			"properties": {
+				"repository": {
+					"description": "Platform-specific GitHub owner/repository. Omit to use the package repository. Shared by all variants.",
+					"type": "string",
+					"pattern": "^(?:[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*)?$"
+				},
+				"tag": {
+					"description": "Platform-specific release tag template. Omit to use the package prefix followed by the version. MSI tags may end with -{revision}; Tap tracks that positive numeric installer revision separately from the executable version.",
+					"type": "string",
+					"pattern": "^(?:[^{}]*\\{version\\}(?:-\\{revision\\})?)?$"
+				},
 				"installer": {
 					"description": "Use msi for a Windows GitHub release installer. Otherwise Tap extracts archives or installs raw executables directly. Shared by all variants.",
 					"type": "string",
@@ -268,6 +280,16 @@
 				}
 			},
 			"allOf": [
+				{
+					"if": {
+						"required": ["tag"],
+						"properties": {"tag": {"pattern": "-\\{revision\\}$"}}
+					},
+					"then": {
+						"required": ["installer"],
+						"properties": {"installer": {"const": "msi"}}
+					}
+				},
 				{
 					"if": {
 						"required": ["installer"],
@@ -318,6 +340,8 @@
 			"type": "object",
 			"additionalProperties": false,
 			"properties": {
+				"repository": {"const": ""},
+				"tag": {"const": ""},
 				"installer": {"const": ""},
 				"asset": {"const": ""},
 				"executable": {"const": ""},

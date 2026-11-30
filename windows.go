@@ -21,7 +21,17 @@ func (pkg *Package) InstallMSI(path string) error {
 }
 
 func (pkg *Package) RemoveMSI() error {
-	version, err := ResolveBinaryVersion(pkg.Path, pkg.Definition.Args)
+	var (
+		version semver.SemVer
+		err     error
+	)
+
+	if pkg.hasInstallerRevision() {
+		version, err = pkg.InstalledRelease()
+	} else {
+		version, err = ResolveBinaryVersion(pkg.Path, pkg.Definition.Args)
+	}
+
 	if err != nil {
 		return err
 	}

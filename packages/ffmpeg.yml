@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=./schema.json
+
+description: Record, convert and stream audio and video
+repository: binmgr/ffmpeg
+args: [-version]
+companions: [ffprobe]
+checksums: SHA256SUMS.txt
+platforms:
+  linux-amd64:
+    asset: ffmpeg-linux-amd64.tar.gz
+  windows-amd64:
+    asset: ffmpeg-windows-amd64.zip

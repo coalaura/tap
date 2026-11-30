@@ -322,8 +322,9 @@ func packageInfo(ctx context.Context, command *cli.Command) error {
 			fmt.Fprintf(writer, "variants: %s (default: %s)\n", strings.Join(slices.Sorted(maps.Keys(definition.Variants)), ", "), defaultPackageVariant(definition))
 		}
 
-		if definition.Repository != "" {
-			fmt.Fprintf(writer, "repo: https://github.com/%s\n", definition.Repository)
+		repository := pkg.Repository()
+		if repository != "" {
+			fmt.Fprintf(writer, "repo: https://github.com/%s\n", repository)
 		}
 
 		fmt.Fprintf(writer, "path: %s\n", pkg.Path)

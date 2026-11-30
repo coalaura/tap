@@ -131,7 +131,7 @@ func installPackageVersion(ctx context.Context, command *cli.Command) error {
 		return err
 	}
 
-	version, err := semver.ParseSemVer(command.Args().Get(1), false)
+	version, err := packages[0].parseReleaseVersion(command.Args().Get(1))
 	if err != nil {
 		return err
 	}

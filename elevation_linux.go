@@ -47,6 +47,10 @@ func retryElevated(ctx context.Context, arguments []string, cause error) error {
 	command.Stderr = os.Stderr
 
 	err = command.Run()
+
+	// The child may have updated configuration, even if a later operation failed.
+	configLoaded = false
+
 	if err != nil {
 		if ctx.Err() != nil {
 			return ctx.Err()
