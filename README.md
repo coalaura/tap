@@ -47,7 +47,9 @@ tap tap                 # update tap itself
 
 `get`, `rm` and `info` accept multiple package names. Names are case-insensitive. Run `tap --help` for help or `tap --version` for Tap's version.
 
-`get` installs the latest stable release and leaves an equal or newer installation of the selected variant alone. `ls` and `find` work offline; `get`, `up`, `info` and `tap tap` check remote releases.
+`get` defaults to the latest stable release and leaves an equal or newer installation of the selected variant alone. `ls` and `find` work offline; untagged `get`, `up`, `info` and `tap tap` check remote releases.
+
+To select a specific release, use `tap get opencode@v1.19.6` or `tap get opencode:glibc@v1.19.6`. Tags are case-sensitive and must match the package's upstream version-tag format, such as `bun@bun-v1.3.0`, `go@go1.27.2` or `zig@0.15.2`. An explicit tag allows downgrades and works with `--dry` and `--force`; it does not pin future `get` or `up` operations.
 
 `up` checks installed catalog packages, preserves their variants, and shows current and target versions before asking for confirmation (default: no). Use `--dry` to preview or `--yes` (`-y`) to skip confirmation. Failed checks and unknown variants are reported and skipped; independent updates can proceed, but any failure produces a nonzero exit status. Go updates are ordered before PACE, with required PACE reinstalls included in the plan; incompatible Go/PACE updates are skipped. Elevation is requested only after confirmation. Tap itself is updated separately with `tap tap`.
 

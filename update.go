@@ -126,7 +126,7 @@ func installPackageVersion(ctx context.Context, command *cli.Command) error {
 		return errors.New("usage: tap install-version <package[:variant]> <version>")
 	}
 
-	packages, err := SelectPackages(command.Args().Slice()[:1])
+	packages, err := SelectPackages(command.Args().Slice()[:1], false)
 	if err != nil {
 		return err
 	}
@@ -140,7 +140,7 @@ func installPackageVersion(ctx context.Context, command *cli.Command) error {
 }
 
 func collectPackageUpdates(ctx context.Context) ([]packageUpdate, error) {
-	packages, err := SelectPackages(nil)
+	packages, err := SelectPackages(nil, false)
 	if err != nil {
 		return nil, err
 	}

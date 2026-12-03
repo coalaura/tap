@@ -47,6 +47,41 @@ func (pkg *Package) parseReleaseTag(tag string) (semver.SemVer, error) {
 	return pkg.parseReleaseVersion(version)
 }
 
+func (pkg *Package) parseRequestedTag(tag string) (semver.SemVer, error) {
+	var (
+		version     semver.SemVer
+		err         error
+		resolvedTag string
+	)
+
+	switch pkg.Definition.Source {
+	case "go":
+		version, err = ParseVersionTag(tag, "go")
+		resolvedTag = "go" + version.String()
+	case "zig":
+		version, err = ParseVersionTag(tag, "")
+		resolvedTag = version.String()
+	default:
+		version, err = pkg.parseReleaseTag(tag)
+		resolvedTag = pkg.releaseTag(version.String())
+	}
+
+	if err != nil {
+		return semver.Invalid, err
+	}
+
+	if version.Prefix != 0 {
+		return semver.Invalid, errors.New("unexpected extra version prefix")
+	}
+
+	// Downloads and elevated installs reconstruct tags from the resolved version.
+	if resolvedTag != tag {
+		return semver.Invalid, fmt.Errorf("tag must match the package release format %q", resolvedTag)
+	}
+
+	return version, nil
+}
+
 func (pkg *Package) parseReleaseVersion(value string) (semver.SemVer, error) {
 	if !pkg.hasInstallerRevision() {
 		return semver.ParseSemVer(value, false)

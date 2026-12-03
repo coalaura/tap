@@ -15,10 +15,11 @@ import (
 )
 
 type Package struct {
-	Definition *catalog.Package
-	Target     catalog.Target
-	Path       string
-	Variant    string
+	Definition       *catalog.Package
+	Target           catalog.Target
+	Path             string
+	Variant          string
+	RequestedVersion semver.SemVer
 }
 
 func (pkg *Package) Get(ctx context.Context, force, dry bool) error {
@@ -39,9 +40,19 @@ func (pkg *Package) Get(ctx context.Context, force, dry bool) error {
 		log.Subf("%s: current: %s\n", pkg.Name(), local)
 	}
 
-	remote, err := pkg.FetchLatestVersion()
-	if err != nil {
-		return err
+	remote := pkg.RequestedVersion
+	explicit := remote.IsValid()
+	label := "requested"
+
+	if !explicit {
+		var err error
+
+		remote, err = pkg.FetchLatestVersion()
+		if err != nil {
+			return err
+		}
+
+		label = "latest"
 	}
 
 	if !force {
@@ -50,14 +61,15 @@ func (pkg *Package) Get(ctx context.Context, force, dry bool) error {
 			return err
 		}
 
-		if !local.Equal(semver.NewEmptySemVer()) && !remote.HigherThan(local) && variant == pkg.Variant {
+		satisfied := local.Equal(remote) || !explicit && !remote.HigherThan(local)
+		if !local.Equal(semver.NewEmptySemVer()) && satisfied && variant == pkg.Variant {
 			log.Subf("%s: up to date: %s (checked in %s)\n", pkg.Name(), local, time.Since(checkStarted).Round(time.Millisecond))
 
 			return nil
 		}
 	}
 
-	log.Subf("%s: latest: %s (checked in %s)\n", pkg.Name(), remote, time.Since(checkStarted).Round(time.Millisecond))
+	log.Subf("%s: %s: %s (checked in %s)\n", pkg.Name(), label, remote, time.Since(checkStarted).Round(time.Millisecond))
 
 	if dry {
 		return nil
@@ -240,7 +252,7 @@ func (pkg *Package) Name() string {
 	return pkg.Definition.Name + ":" + pkg.Variant
 }
 
-func SelectPackages(names []string) ([]*Package, error) {
+func SelectPackages(names []string, allowTags bool) ([]*Package, error) {
 	if runtime.GOOS != "windows" && runtime.GOOS != "linux" {
 		return nil, fmt.Errorf("unsupported operating system: %s", runtime.GOOS)
 	}
@@ -250,7 +262,7 @@ func SelectPackages(names []string) ([]*Package, error) {
 	}
 
 	packages := make([]*Package, 0, len(packageCatalog))
-	selected := make(map[string]string, len(names))
+	selected := make(map[string]*Package, len(names))
 
 	if len(names) == 0 {
 		for index := range packageCatalog {
@@ -271,9 +283,20 @@ func SelectPackages(names []string) ([]*Package, error) {
 	}
 
 	for _, name := range names {
-		name = strings.ToLower(strings.TrimSpace(name))
+		name = strings.TrimSpace(name)
 
-		base, variant, explicit := strings.Cut(name, ":")
+		selector, tag, tagged := strings.Cut(name, "@")
+		if tagged && !allowTags {
+			return nil, fmt.Errorf("release tags are only supported by tap get: %q", name)
+		}
+
+		if tagged && (tag == "" || strings.Contains(tag, "@")) {
+			return nil, fmt.Errorf("invalid package selector %q; expected package[:variant]@tag", name)
+		}
+
+		selector = strings.ToLower(selector)
+
+		base, variant, explicit := strings.Cut(selector, ":")
 		if base == "" || explicit && (variant == "" || strings.Contains(variant, ":")) {
 			return nil, fmt.Errorf("invalid package selector %q; expected package or package:variant", name)
 		}
@@ -297,15 +320,26 @@ func SelectPackages(names []string) ([]*Package, error) {
 			return nil, err
 		}
 
+		if tagged {
+			pkg.RequestedVersion, err = pkg.parseRequestedTag(tag)
+			if err != nil {
+				return nil, fmt.Errorf("%s: invalid release tag %q: %w", pkg.Name(), tag, err)
+			}
+		}
+
 		if previous, exists := selected[base]; exists {
-			if previous != pkg.Variant {
-				return nil, fmt.Errorf("conflicting variants for %s: %s and %s", base, previous, pkg.Variant)
+			if previous.Variant != pkg.Variant {
+				return nil, fmt.Errorf("conflicting variants for %s: %s and %s", base, previous.Variant, pkg.Variant)
+			}
+
+			if previous.RequestedVersion != pkg.RequestedVersion {
+				return nil, fmt.Errorf("conflicting release selections for %s", base)
 			}
 
 			continue
 		}
 
-		selected[base] = pkg.Variant
+		selected[base] = pkg
 		packages = append(packages, pkg)
 	}
 

@@ -36,7 +36,7 @@ func NewCommand() *cli.Command {
 			{
 				Name:      "get",
 				Usage:     "install or update packages",
-				ArgsUsage: "<package[:variant]>...",
+				ArgsUsage: "<package[:variant][@tag]>...",
 				Action:    getPackages,
 				Flags: []cli.Flag{
 					&cli.BoolFlag{
@@ -180,7 +180,7 @@ func applyPackages(ctx context.Context, command *cli.Command, parallel bool, act
 		return fmt.Errorf("package required; see tap %s --help", command.Name)
 	}
 
-	packages, err := SelectPackages(command.Args().Slice())
+	packages, err := SelectPackages(command.Args().Slice(), command.Name == "get")
 	if err != nil {
 		return err
 	}
@@ -214,7 +214,7 @@ func listPackages(ctx context.Context, command *cli.Command) error {
 
 	log.Infoln("collecting installed packages...")
 
-	packages, err := SelectPackages(nil)
+	packages, err := SelectPackages(nil, false)
 	if err != nil {
 		return err
 	}
@@ -302,7 +302,7 @@ func packageInfo(ctx context.Context, command *cli.Command) error {
 		return errors.New("package required; see tap info --help")
 	}
 
-	packages, err := SelectPackages(command.Args().Slice())
+	packages, err := SelectPackages(command.Args().Slice(), false)
 	if err != nil {
 		return err
 	}
