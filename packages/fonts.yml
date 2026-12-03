@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=./schema.json
+
+description: Convert TrueType, OpenType and WOFF2 fonts
+repository: coalaura/fonts
+checksums: SHA256SUMS
+platforms:
+  linux-amd64:
+    asset: fonts_{tag}_linux_amd64.tar.gz
+  windows-amd64:
+    asset: fonts_{tag}_windows_amd64.zip
