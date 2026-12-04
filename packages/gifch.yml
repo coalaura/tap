@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=./schema.json
+
+description: Download GIF and WebP images from direct links and image sharing sites
+repository: coalaura/gifch
