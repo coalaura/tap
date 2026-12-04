@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=./schema.json
+
+description: Stream Git and Hugging Face repositories into compressed archives
+repository: coalaura/archive
+checksums: SHA256SUMS
