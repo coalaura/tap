@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=./schema.json
+
+description: Render Go templates from the command line
+repository: coalaura/temple
