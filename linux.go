@@ -85,3 +85,7 @@ func InstallZig(ver semver.SemVer) error {
 func RemoveGo() error {
 	return writeError(os.RemoveAll("/usr/local/go"))
 }
+
+func installMSVC(_ string, _ semver.SemVer) error {
+	return fmt.Errorf("msvc requires Windows")
+}

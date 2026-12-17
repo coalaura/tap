@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=./schema.json
+
+description: Portable Microsoft C/C++ compiler and Windows SDK for x64 (VS 2022)
+source: msvc
+platforms:
+  windows-amd64: {}

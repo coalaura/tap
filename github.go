@@ -43,6 +43,10 @@ func (pkg *Package) FetchLatestVersion() (semver.SemVer, error) {
 	switch pkg.Definition.Source {
 	case "go":
 		return FetchLatestGoVersion()
+	case "msvc":
+		release, err := fetchMSVCChannel()
+
+		return release.Version, err
 	case "zig":
 		return FetchLatestZigVersion()
 	}

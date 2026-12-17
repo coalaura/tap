@@ -130,7 +130,8 @@ func loadPackage(path string) (catalog.Package, error) {
 	if definition.Args == nil {
 		argument := "--version"
 
-		if definition.Source == "go" || definition.Source == "pace" || definition.Source == "zig" {
+		switch definition.Source {
+		case "go", "msvc", "pace", "zig":
 			argument = "version"
 		}
 

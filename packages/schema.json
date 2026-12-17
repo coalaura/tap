@@ -17,9 +17,9 @@
 			"pattern": "\\S"
 		},
 		"source": {
-			"description": "GitHub releases, the PACE overlay in Go's bin directory, or the dedicated Go/Zig installer using official downloads. Windows GitHub packages can select the MSI installer per platform.",
+			"description": "GitHub releases, the PACE overlay in Go's bin directory, or the dedicated Go/MSVC/Zig installer using official downloads. Windows GitHub packages can select the MSI installer per platform.",
 			"type": "string",
-			"enum": ["github", "go", "pace", "zig"],
+			"enum": ["github", "go", "msvc", "pace", "zig"],
 			"default": "github"
 		},
 		"repository": {
@@ -34,7 +34,7 @@
 			"default": "v"
 		},
 		"binary": {
-			"description": "Executable name without the platform extension. Defaults to the filename stem; Go/PACE/Zig require their source name.",
+			"description": "Executable name without the platform extension. Defaults to the filename stem; Go/MSVC/PACE/Zig require their source name.",
 			"type": "string",
 			"pattern": "^[a-z0-9][a-z0-9._-]*$"
 		},
@@ -97,6 +97,19 @@
 	},
 	"allOf": [
 		{
+			"if": {
+				"required": ["source"],
+				"properties": {"source": {"const": "msvc"}}
+			},
+			"then": {
+				"required": ["platforms"],
+				"properties": {
+					"binary": {"const": "msvc"},
+					"platforms": {"required": ["windows-amd64"], "maxProperties": 1}
+				}
+			}
+		},
+		{
 			"if": {"required": ["variants"]},
 			"then": {"properties": {"source": {"const": "github"}}}
 		},
@@ -104,7 +117,7 @@
 			"if": {
 				"required": ["source"],
 				"properties": {
-					"source": {"enum": ["go", "zig"]}
+					"source": {"enum": ["go", "msvc", "zig"]}
 				}
 			},
 			"then": {
@@ -183,7 +196,7 @@
 			"if": {
 				"required": ["source"],
 				"properties": {
-					"source": {"enum": ["go", "zig"]}
+					"source": {"enum": ["go", "msvc", "zig"]}
 				}
 			},
 			"then": {
@@ -336,7 +349,7 @@
 			}
 		},
 		"toolchainTarget": {
-			"description": "Go and Zig use official downloads and fixed install locations; platform overrides must be empty.",
+			"description": "Go, MSVC and Zig use official downloads and fixed install locations; platform overrides must be empty.",
 			"type": "object",
 			"additionalProperties": false,
 			"properties": {

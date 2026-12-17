@@ -29,12 +29,12 @@ func validatePackage(definition *catalog.Package) error {
 		if definition.Source == "pace" && definition.Binary != "pace" {
 			return errors.New("pace requires the matching binary name")
 		}
-	case "go", "zig":
+	case "go", "msvc", "zig":
 		if definition.Binary != definition.Source {
-			return errors.New("go and zig sources require the matching binary name")
+			return fmt.Errorf("%s requires the matching binary name", definition.Source)
 		}
 	default:
-		return fmt.Errorf("unknown source %q (expected github, go, pace or zig)", definition.Source)
+		return fmt.Errorf("unknown source %q (expected github, go, msvc, pace or zig)", definition.Source)
 	}
 
 	if len(definition.Companions) != 0 && definition.Source != "github" && definition.Source != "pace" {
@@ -238,9 +238,14 @@ func validateTarget(definition *catalog.Package, platform string, target *catalo
 		return errors.New("pace uses the Go bin directory as its fixed install location")
 	}
 
-	if definition.Source == "go" || definition.Source == "zig" {
+	if definition.Source == "msvc" && platform != "windows-amd64" {
+		return errors.New("msvc requires windows-amd64")
+	}
+
+	switch definition.Source {
+	case "go", "msvc", "zig":
 		if target.Asset != "" || target.Executable != "" || target.Path != "" {
-			return errors.New("go and zig use their official downloads and fixed install locations")
+			return fmt.Errorf("%s uses official downloads and a fixed install location", definition.Source)
 		}
 
 		return nil

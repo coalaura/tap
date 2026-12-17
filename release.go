@@ -58,6 +58,8 @@ func (pkg *Package) parseRequestedTag(tag string) (semver.SemVer, error) {
 	case "go":
 		version, err = ParseVersionTag(tag, "go")
 		resolvedTag = "go" + version.String()
+	case "msvc":
+		return semver.Invalid, errors.New("msvc only supports the current VS 2022 channel release")
 	case "zig":
 		version, err = ParseVersionTag(tag, "")
 		resolvedTag = version.String()

@@ -104,6 +104,16 @@ func (pkg *Package) installVersion(version semver.SemVer) error {
 }
 
 func (pkg *Package) IsInstalled() (bool, error) {
+	if pkg.Definition.Source == "msvc" {
+		// A launcher may be missing or belong to another toolchain.
+		_, err := os.Stat(filepath.Join(msvcRoot(pkg.Path), msvcVersionFile))
+		if errors.Is(err, os.ErrNotExist) {
+			return false, nil
+		}
+
+		return err == nil, err
+	}
+
 	var installed bool
 
 	for index := range len(pkg.Definition.Companions) + 1 {
@@ -183,6 +193,8 @@ func (pkg *Package) Remove() error {
 	switch {
 	case pkg.Definition.Source == "go":
 		err = RemoveGo()
+	case pkg.Definition.Source == "msvc":
+		err = removeMSVC(msvcRoot(pkg.Path))
 	case pkg.Definition.Source == "zig":
 		err = writeError(os.RemoveAll(filepath.Dir(pkg.Path)))
 	case pkg.Target.Installer == "msi":
@@ -384,6 +396,8 @@ func ResolvePackage(definition *catalog.Package, variant string) (*Package, erro
 		pkg.Path = GetGoBinaryPath()
 	case "pace":
 		pkg.Path = filepath.Join(filepath.Dir(GetGoBinaryPath()), pkg.Expand("{binary}{ext}", ""))
+	case "msvc":
+		pkg.Path = GetLocalBinaryPath("cl")
 	case "zig":
 		pkg.Path = GetZigBinaryPath()
 	default:

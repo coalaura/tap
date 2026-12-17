@@ -112,12 +112,13 @@ func RemoveGo() error {
 	return RunMSI("/x", path)
 }
 
-func RunMSI(action, path string) error {
+func RunMSI(action, path string, properties ...string) error {
 	// Windows Installer only permits one installation transaction at a time.
 	msiMutex.Lock()
 	defer msiMutex.Unlock()
 
-	err := RunCommandOrError("msiexec.exe", action, path, "/qn", "/norestart")
+	args := append([]string{action, path, "/qn", "/norestart"}, properties...)
+	err := RunCommandOrError(filepath.Join(os.Getenv("SystemRoot"), "System32", "msiexec.exe"), args...)
 
 	var exitError *exec.ExitError
 

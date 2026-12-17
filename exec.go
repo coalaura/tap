@@ -54,7 +54,21 @@ func (pkg *Package) ResolveCurrentVersion() (semver.SemVer, error) {
 }
 
 func (pkg *Package) ResolveBinaryVersion(path string) (semver.SemVer, error) {
-	if pkg.Definition.Source == "pace" {
+	switch pkg.Definition.Source {
+	case "msvc":
+		root := msvcRoot(path)
+
+		launchers, err := msvcLaunchers(root, true)
+		if err != nil {
+			return semver.Invalid, err
+		}
+
+		if len(launchers) != len(msvcTools) {
+			return semver.NewEmptySemVer(), nil
+		}
+
+		return installedMSVCVersion(root)
+	case "pace":
 		// PACE cannot run its version command without an exactly matching Go installation.
 		return ResolveGoBuildVersion(path)
 	}
