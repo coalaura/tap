@@ -65,7 +65,11 @@ func (pkg *Package) Get(ctx context.Context, force, dry bool) error {
 		if !local.Equal(semver.NewEmptySemVer()) && satisfied && variant == pkg.Variant {
 			log.Subf("%s: up to date: %s (checked in %s)\n", pkg.Name(), local, time.Since(checkStarted).Round(time.Millisecond))
 
-			return nil
+			if dry {
+				return nil
+			}
+
+			return pkg.updatePath(true)
 		}
 	}
 
@@ -94,6 +98,11 @@ func (pkg *Package) installVersion(version semver.SemVer) error {
 	}
 
 	err = pkg.RecordInstallation(version)
+	if err != nil {
+		return err
+	}
+
+	err = pkg.updatePath(true)
 	if err != nil {
 		return err
 	}
@@ -183,7 +192,7 @@ func (pkg *Package) Remove() error {
 
 		log.Infof("%s: not installed\n", pkg.Definition.Name)
 
-		return nil
+		return pkg.updatePath(false)
 	}
 
 	err = pkg.checkPermissions(true)
@@ -220,6 +229,11 @@ func (pkg *Package) Remove() error {
 	}
 
 	err = pkg.RemoveInstallationRecord()
+	if err != nil {
+		return err
+	}
+
+	err = pkg.updatePath(false)
 	if err != nil {
 		return err
 	}

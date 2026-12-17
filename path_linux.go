@@ -6,6 +6,10 @@ import (
 	"path/filepath"
 )
 
+func (pkg *Package) updatePath(_ bool) error {
+	return nil
+}
+
 func GetGoBinaryPath() string {
 	return "/usr/local/go/bin/go"
 }

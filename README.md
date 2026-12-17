@@ -80,7 +80,9 @@ tap get onino:gpu         # install or switch to the GPU variant
 | Rio | `%ProgramFiles%\Rio` (official MSI) | Not supported |
 | Other executables | `%USERPROFILE%\.bin` | `/usr/local/bin` |
 
-Tap finds installed packages at these configured locations, rather than searching PATH. Add the relevant binary directories to PATH to run the tools.
+Tap finds installed packages at these configured locations, rather than searching PATH. On Linux, add the relevant binary directories to PATH to run the tools.
+
+On Windows, `tap get` adds missing binary directories to your user PATH, even for packages that are already up to date. Open a new terminal to pick up changes. `tap rm` only removes entries Tap added and keeps shared directories such as `%USERPROFILE%\.bin` while they still contain commands, including `tap.exe`.
 
 - **Linux:** Tap checks versions first and uses `sudo` only when an installation or self-update is needed and the destination requires it, with a retry if a later write fails. Already up-to-date packages and `get --dry` do not prompt for elevation.
 - **Windows:** MSI packages require administrator privileges. Tap does not automatically elevate.
