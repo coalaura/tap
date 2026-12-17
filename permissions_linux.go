@@ -18,11 +18,9 @@ func (pkg *Package) checkPermissions(removing bool) error {
 	for index := range len(pkg.Definition.Companions) + 1 {
 		path := pkg.BinaryPath(index)
 
-		switch pkg.Definition.Source {
-		case "go":
-			path = filepath.Dir(filepath.Dir(path))
-		case "zig":
-			path = filepath.Dir(path)
+		toolchain := pkg.toolchainDir()
+		if toolchain != "" {
+			path = toolchain
 		}
 
 		if removing {

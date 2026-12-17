@@ -11,6 +11,10 @@ func GetGoBinaryPath() string {
 	return filepath.Join(os.Getenv("ProgramFiles"), "Go", "bin", "go.exe")
 }
 
+func GetRustBinaryPath(home string) string {
+	return filepath.Join(home, ".rust", "bin", "rustc.exe")
+}
+
 func GetZigBinaryPath() string {
 	home, err := UserHomeDir()
 	if err != nil {

@@ -47,6 +47,8 @@ func (pkg *Package) FetchLatestVersion() (semver.SemVer, error) {
 		release, err := fetchMSVCChannel()
 
 		return release.Version, err
+	case "rust":
+		return FetchLatestRustVersion()
 	case "zig":
 		return FetchLatestZigVersion()
 	}

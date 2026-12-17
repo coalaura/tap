@@ -74,6 +74,7 @@ tap get onino:gpu         # install or switch to the GPU variant
 | Go | `%ProgramFiles%\Go` (official MSI) | `/usr/local/go` |
 | MSVC | `%USERPROFILE%\.bin\msvc` | Not supported |
 | PACE | `%ProgramFiles%\Go\bin` | `/usr/local/go/bin` |
+| Rust | `%USERPROFILE%\.rust\bin` | `/usr/local/rust/bin` |
 | Zig | `%USERPROFILE%\.zig` | `/usr/local/zig` |
 | Bun | `%USERPROFILE%\.bun\bin` | `~/.bun/bin` |
 | Rio | `%ProgramFiles%\Rio` (official MSI) | Not supported |
@@ -90,11 +91,12 @@ Tap finds installed packages at these configured locations, rather than searchin
 - **MSVC (Windows x64)** — Run `tap get msvc` and review the Microsoft Build Tools terms. For unattended installs, set `TAP_ACCEPT_MSVC_LICENSE=1` if you accept those terms. Tap tracks the current VS 2022 channel version, including SDK updates. Historical tags are unavailable. Tap extracts Microsoft packages with Windows Installer (`msiexec /a`) and checks that a C++ program compiles and links before replacing the toolchain. This omits the Visual Studio IDE, Visual Studio Installer, MSBuild and CMake.
 - With `%USERPROFILE%\.bin` on PATH, run `cl /EHsc hello.cpp` directly in Command Prompt or PowerShell. Tap installs native launchers for `cl`, `link`, `lib`, `dumpbin`, `nmake`, `ml64`, `rc` and `mt` in `.bin`. They set the compiler and SDK environment for each command automatically. No batch file or new terminal is needed.
 
+- **Rust:** `tap get rust` installs stable `rustc`, Cargo and the host standard library independently of rustup. Use `tap get rust@1.90.0` for a specific release. Linux selects glibc or musl automatically and needs a C linker to build programs. Windows uses MSVC with the Windows SDK (`tap get msvc`).
 - **PACE:** Requires the exact matching Go release. Use `tap get go pace` to update both in order. Replacing Go's directory on Linux removes PACE, so reinstall PACE afterwards if updating Go separately.
 - **Companions:** `findutils` includes `find`, `locate`, `updatedb` and `xargs`; `age` includes `age-keygen`; PACE includes `compilepe` and `asmpe`. Companions are installed and removed together.
 - **diffutils:** Uses a multi-call binary: `diffutils diff ...` or `diffutils cmp ...`.
 - **Rio:** Windows uses the official MSI. Linux extracts the executable from the upstream DEB; shared-library dependencies must already be installed, and desktop files, icons and terminfo are not installed. Linux selects Wayland or X11 from `XDG_SESSION_TYPE`, falling back to Wayland when `WAYLAND_DISPLAY` is set and X11 otherwise. Use `tap get rio:wayland` or `tap get rio:x11` to select explicitly. Both variants use the same Windows MSI.
-- **Removal:** `rm` removes executables, or the complete toolchain directory for Go, MSVC and Zig. Bun's cache, configuration and other user data remain. Removing Go or Rio on Windows downloads the matching official MSI and requires an MSI-installed distribution.
+- **Removal:** `rm` removes executables, or the complete toolchain directory for Go, MSVC, Rust and Zig. Bun's cache, configuration and other user data remain. Removing Go or Rio on Windows downloads the matching official MSI and requires an MSI-installed distribution.
 
 ## Add a package
 
@@ -123,7 +125,7 @@ platforms:
 
 - See [`packages/schema.json`](packages/schema.json) for all fields and [`packages/`](packages/) for examples. The schema comment enables editor validation and completion.
 - GitHub packages support raw executables and `.zip`, `.tar.gz`, `.tar.xz` or `.deb` archives. DEB extraction supports uncompressed, gzip or XZ data tar members; maintainer scripts are not run. Only the primary executable and configured companions are installed. Set `installer: msi` on a Windows platform entry to use an MSI instead, with an explicit executable `path`.
-- Release assets must provide a SHA-256 digest or a configured checksum file. Go, MSVC and Zig use official checksum metadata.
+- Release assets must provide a SHA-256 digest or a configured checksum file. Go, MSVC, Rust and Zig use official checksum metadata.
 - After changes, run `go generate ./...` and commit both the YAML and regenerated `packages_gen.go`.
 
 ## Build

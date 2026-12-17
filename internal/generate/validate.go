@@ -33,12 +33,16 @@ func validatePackage(definition *catalog.Package) error {
 		if definition.Binary != definition.Source {
 			return fmt.Errorf("%s requires the matching binary name", definition.Source)
 		}
+	case "rust":
+		if definition.Binary != "rustc" || len(definition.Companions) != 1 || definition.Companions[0] != "cargo" {
+			return errors.New("rust requires rustc with cargo as its companion")
+		}
 	default:
-		return fmt.Errorf("unknown source %q (expected github, go, msvc, pace or zig)", definition.Source)
+		return fmt.Errorf("unknown source %q (expected github, go, msvc, pace, rust or zig)", definition.Source)
 	}
 
-	if len(definition.Companions) != 0 && definition.Source != "github" && definition.Source != "pace" {
-		return errors.New("companions require the github or pace source")
+	if len(definition.Companions) != 0 && definition.Source != "github" && definition.Source != "pace" && definition.Source != "rust" {
+		return errors.New("companions require the github, pace or rust source")
 	}
 
 	if definition.Source == "pace" {
@@ -243,7 +247,7 @@ func validateTarget(definition *catalog.Package, platform string, target *catalo
 	}
 
 	switch definition.Source {
-	case "go", "msvc", "zig":
+	case "go", "msvc", "rust", "zig":
 		if target.Asset != "" || target.Executable != "" || target.Path != "" {
 			return fmt.Errorf("%s uses official downloads and a fixed install location", definition.Source)
 		}

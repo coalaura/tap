@@ -10,6 +10,10 @@ func GetGoBinaryPath() string {
 	return "/usr/local/go/bin/go"
 }
 
+func GetRustBinaryPath(_ string) string {
+	return "/usr/local/rust/bin/rustc"
+}
+
 func GetZigBinaryPath() string {
 	return "/usr/local/zig/zig"
 }

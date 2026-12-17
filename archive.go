@@ -41,6 +41,10 @@ func ExtractTarGzFile(path, targetDir string) error {
 }
 
 func ExtractTarXzFile(path, targetDir string) error {
+	return extractTarXzSubdir(path, targetDir, "", MaxXZDictionary)
+}
+
+func extractTarXzSubdir(path, targetDir, prefix string, dictionaryLimit int) error {
 	file, err := OpenFileForReading(path)
 	if err != nil {
 		return err
@@ -49,15 +53,19 @@ func ExtractTarXzFile(path, targetDir string) error {
 	defer file.Close()
 
 	// The XZ decoder reads compressed bytes individually; buffer them to avoid one syscall per byte.
-	xzr, err := (xz.ReaderConfig{DictCap: MaxXZDictionary}).NewReader(bufio.NewReader(file))
+	xzr, err := (xz.ReaderConfig{DictCap: dictionaryLimit}).NewReader(bufio.NewReader(file))
 	if err != nil {
 		return err
 	}
 
-	return ExtractTar(xzr, targetDir)
+	return extractTar(xzr, targetDir, prefix)
 }
 
 func ExtractTar(reader io.Reader, targetDir string) error {
+	return extractTar(reader, targetDir, "")
+}
+
+func extractTar(reader io.Reader, targetDir, prefix string) error {
 	root, err := os.OpenRoot(targetDir)
 	if err != nil {
 		return err
@@ -88,7 +96,12 @@ func ExtractTar(reader io.Reader, targetDir string) error {
 			return errors.New("archive has too many entries")
 		}
 
-		name, err := filepath.Localize(path.Clean(header.Name))
+		relative, match := strings.CutPrefix(header.Name, prefix)
+		if !match {
+			continue
+		}
+
+		name, err := filepath.Localize(path.Clean(relative))
 		if err != nil {
 			return errors.New("archive contains invalid path")
 		}

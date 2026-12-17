@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=./schema.json
+
+description: The Rust compiler, standard library and Cargo package manager
+source: rust
+prefix: ""
+binary: rustc
+companions: [cargo]

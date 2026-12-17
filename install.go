@@ -16,6 +16,8 @@ func (pkg *Package) Install(version semver.SemVer) error {
 		return InstallGo(version)
 	case "msvc":
 		return installMSVC(msvcRoot(pkg.Path), version)
+	case "rust":
+		return pkg.installRust(version)
 	case "zig":
 		return InstallZig(version)
 	case "pace":

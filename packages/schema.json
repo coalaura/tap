@@ -17,9 +17,9 @@
 			"pattern": "\\S"
 		},
 		"source": {
-			"description": "GitHub releases, the PACE overlay in Go's bin directory, or the dedicated Go/MSVC/Zig installer using official downloads. Windows GitHub packages can select the MSI installer per platform.",
+			"description": "GitHub releases, the PACE overlay in Go's bin directory, or the dedicated Go/MSVC/Rust/Zig installer using official downloads. Windows GitHub packages can select the MSI installer per platform.",
 			"type": "string",
-			"enum": ["github", "go", "msvc", "pace", "zig"],
+			"enum": ["github", "go", "msvc", "pace", "rust", "zig"],
 			"default": "github"
 		},
 		"repository": {
@@ -34,7 +34,7 @@
 			"default": "v"
 		},
 		"binary": {
-			"description": "Executable name without the platform extension. Defaults to the filename stem; Go/MSVC/PACE/Zig require their source name.",
+			"description": "Executable name without the platform extension. Defaults to the filename stem; Go/MSVC/PACE/Zig require their source name and Rust requires rustc.",
 			"type": "string",
 			"pattern": "^[a-z0-9][a-z0-9._-]*$"
 		},
@@ -46,7 +46,7 @@
 			}
 		},
 		"companions": {
-			"description": "Additional executable names found in the same verified GitHub or PACE archive, installed beside the primary binary and removed with it. PACE requires compilepe and asmpe.",
+			"description": "Additional executables installed beside the primary binary and removed with it. PACE requires compilepe and asmpe. Rust requires cargo.",
 			"type": "array",
 			"uniqueItems": true,
 			"items": {
@@ -117,12 +117,11 @@
 			"if": {
 				"required": ["source"],
 				"properties": {
-					"source": {"enum": ["go", "msvc", "zig"]}
+					"source": {"enum": ["go", "msvc", "rust", "zig"]}
 				}
 			},
 			"then": {
 				"properties": {
-					"args": {"default": ["version"]},
 					"checksums": {"const": ""},
 					"platforms": {
 						"type": "object",
@@ -147,6 +146,22 @@
 			"then": {
 				"properties": {
 					"binary": {"const": "go"}
+				}
+			}
+		},
+		{
+			"if": {
+				"required": ["source"],
+				"properties": {
+					"source": {"const": "rust"}
+				}
+			},
+			"then": {
+				"required": ["binary", "companions"],
+				"properties": {
+					"binary": {"const": "rustc"},
+					"companions": {"const": ["cargo"]},
+					"args": {"default": ["--version"]}
 				}
 			}
 		},
@@ -201,6 +216,7 @@
 			},
 			"then": {
 				"properties": {
+					"args": {"default": ["version"]},
 					"companions": {"maxItems": 0}
 				}
 			}
@@ -349,7 +365,7 @@
 			}
 		},
 		"toolchainTarget": {
-			"description": "Go, MSVC and Zig use official downloads and fixed install locations; platform overrides must be empty.",
+			"description": "Go, MSVC, Rust and Zig use official downloads and fixed install locations; platform overrides must be empty.",
 			"type": "object",
 			"additionalProperties": false,
 			"properties": {

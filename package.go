@@ -147,6 +147,17 @@ func (pkg *Package) IsInstalled() (bool, error) {
 	return installed, nil
 }
 
+func (pkg *Package) toolchainDir() string {
+	switch pkg.Definition.Source {
+	case "go", "rust":
+		return filepath.Dir(filepath.Dir(pkg.Path))
+	case "zig":
+		return filepath.Dir(pkg.Path)
+	}
+
+	return ""
+}
+
 func (pkg *Package) Remove() error {
 	installed, err := pkg.IsInstalled()
 	if err != nil {
@@ -154,15 +165,9 @@ func (pkg *Package) Remove() error {
 	}
 
 	// A failed recursive removal can leave a toolchain directory without its executable.
-	toolchain := pkg.Definition.Source == "go" || pkg.Definition.Source == "zig"
-	if !installed && runtime.GOOS == "linux" && toolchain {
-		directory := filepath.Dir(pkg.Path)
-
-		if pkg.Definition.Source == "go" {
-			directory = filepath.Dir(directory)
-		}
-
-		_, err = os.Stat(directory)
+	toolchain := pkg.toolchainDir()
+	if !installed && runtime.GOOS == "linux" && toolchain != "" {
+		_, err = os.Stat(toolchain)
 		if err != nil && !errors.Is(err, os.ErrNotExist) {
 			return writeError(err)
 		}
@@ -195,8 +200,8 @@ func (pkg *Package) Remove() error {
 		err = RemoveGo()
 	case pkg.Definition.Source == "msvc":
 		err = removeMSVC(msvcRoot(pkg.Path))
-	case pkg.Definition.Source == "zig":
-		err = writeError(os.RemoveAll(filepath.Dir(pkg.Path)))
+	case toolchain != "":
+		err = writeError(os.RemoveAll(toolchain))
 	case pkg.Target.Installer == "msi":
 		err = pkg.RemoveMSI()
 	default:
@@ -398,6 +403,8 @@ func ResolvePackage(definition *catalog.Package, variant string) (*Package, erro
 		pkg.Path = filepath.Join(filepath.Dir(GetGoBinaryPath()), pkg.Expand("{binary}{ext}", ""))
 	case "msvc":
 		pkg.Path = GetLocalBinaryPath("cl")
+	case "rust":
+		pkg.Path = GetRustBinaryPath(home)
 	case "zig":
 		pkg.Path = GetZigBinaryPath()
 	default:
@@ -419,6 +426,13 @@ func ResolvePackage(definition *catalog.Package, variant string) (*Package, erro
 	return pkg, nil
 }
 
+func missingGlibcLoader() bool {
+	// Check the interpreter used by upstream glibc binaries rather than the distribution.
+	_, err := os.Stat("/lib64/ld-linux-x86-64.so.2")
+
+	return errors.Is(err, os.ErrNotExist)
+}
+
 func defaultPackageVariant(definition *catalog.Package) string {
 	if runtime.GOOS != "linux" {
 		return definition.DefaultVariant
@@ -426,12 +440,8 @@ func defaultPackageVariant(definition *catalog.Package) string {
 
 	if runtime.GOARCH == "amd64" && definition.DefaultVariant == "glibc" {
 		musl := definition.Variants["musl"]
-		if _, supported := musl.Platforms["linux-amd64"]; supported {
-			// Check the interpreter used by upstream glibc binaries rather than the distribution.
-			_, err := os.Stat("/lib64/ld-linux-x86-64.so.2")
-			if errors.Is(err, os.ErrNotExist) {
-				return "musl"
-			}
+		if _, supported := musl.Platforms["linux-amd64"]; supported && missingGlibcLoader() {
+			return "musl"
 		}
 	}
 
