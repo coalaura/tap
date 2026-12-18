@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bufio"
 	"context"
 	"errors"
 	"fmt"
@@ -108,9 +107,7 @@ func installMSVC(dst string, version semver.SemVer) error {
 		return errors.New("VS 2022 channel changed during installation, retry the update")
 	}
 
-	if !acceptMSVCLicense(release.License) {
-		return errors.New("the Microsoft license terms were not accepted")
-	}
+	log.Subf("msvc: by installing MSVC, you agree to the Microsoft Build Tools license terms: %s\n", release.License)
 
 	catalog, err := fetchVSCatalog(release.Catalog)
 	if err != nil {
@@ -174,17 +171,6 @@ func installMSVC(dst string, version semver.SemVer) error {
 	log.Subf("msvc: compiler and SDK commands installed in %s\n", filepath.Dir(dst))
 
 	return nil
-}
-
-func acceptMSVCLicense(license string) bool {
-	if os.Getenv("TAP_ACCEPT_MSVC_LICENSE") == "1" {
-		return true
-	}
-
-	fmt.Fprintf(os.Stderr, "Accept Microsoft Build Tools terms (%s)? [y/N] ", license)
-	input := bufio.NewScanner(os.Stdin)
-
-	return input.Scan() && strings.EqualFold(strings.TrimSpace(input.Text()), "y")
 }
 
 func fetchVSCatalog(payload vsPayload) (vsCatalog, error) {

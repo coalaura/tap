@@ -90,7 +90,7 @@ On Windows, `tap get` adds missing binary directories to your user PATH, even fo
 
 ### Package notes
 
-- **MSVC (Windows x64)** — Run `tap get msvc` and review the Microsoft Build Tools terms. For unattended installs, set `TAP_ACCEPT_MSVC_LICENSE=1` if you accept those terms. Tap tracks the current VS 2022 channel version, including SDK updates. Historical tags are unavailable. Tap extracts Microsoft packages with Windows Installer (`msiexec /a`) and checks that a C++ program compiles and links before replacing the toolchain. This omits the Visual Studio IDE, Visual Studio Installer, MSBuild and CMake.
+- **MSVC (Windows x64)** — `tap get msvc` prints a link to the Microsoft Build Tools license terms and proceeds without prompting. By installing MSVC, you agree to those terms. Tap tracks the current VS 2022 channel version, including SDK updates. Historical tags are unavailable. Tap extracts Microsoft packages with Windows Installer (`msiexec /a`) and checks that a C++ program compiles and links before replacing the toolchain. This omits the Visual Studio IDE, Visual Studio Installer, MSBuild and CMake.
 - With `%USERPROFILE%\.bin` on PATH, run `cl /EHsc hello.cpp` directly in Command Prompt or PowerShell. Tap installs native launchers for `cl`, `link`, `lib`, `dumpbin`, `nmake`, `ml64`, `rc` and `mt` in `.bin`. They set the compiler and SDK environment for each command automatically. No batch file or new terminal is needed.
 
 - **Rust:** `tap get rust` installs stable `rustc`, Cargo and the host standard library independently of rustup. Use `tap get rust@1.90.0` for a specific release. Linux selects glibc or musl automatically and needs a C linker to build programs. Windows uses MSVC with the Windows SDK (`tap get msvc`).
