@@ -188,6 +188,12 @@ func prepareMSVC(root string) error {
 		}
 	}
 
+	// The telemetry helper can outlive cl.exe and block the staged directory rename.
+	err = os.Remove(filepath.Join(env.compiler, "vctip.exe"))
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+
 	dia := filepath.Join(root, "DIA%20SDK", "bin", "amd64", "msdia140.dll")
 
 	err = CopyFile(dia, filepath.Join(env.compiler, "msdia140.dll"))
