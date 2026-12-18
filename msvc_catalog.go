@@ -2,22 +2,36 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"strconv"
 	"strings"
 )
 
 const (
-	msvcToolsSuffix = ".tools.hostx64.targetx64.base"
-	sdkComponent    = "microsoft.visualstudio.component.windows11sdk."
-	sdkDesktopLibs  = "Windows SDK Desktop Libs x64"
-	sdkMSISuffix    = "-x86_en-us.msi"
+	maxVSCatalogSize = 64 << 20
+	msvcToolsSuffix  = ".tools.hostx64.targetx64.base"
+	sdkComponent     = "microsoft.visualstudio.component.windows11sdk."
+	sdkDesktopLibs   = "Windows SDK Desktop Libs x64"
+	sdkMSISuffix     = "-x86_en-us.msi"
 )
 
 type vsManifest struct {
-	Packages []vsPackage
+	Info      vsManifestInfo
+	Packages  []vsPackage
+	Signature json.RawMessage
+}
+
+type vsSignature struct {
+	SignInfo vsSignInfo
+}
+
+type vsSignInfo struct {
+	DigestMethod string
+	DigestValue  []byte
 }
 
 type vsPackage struct {
@@ -112,12 +126,58 @@ func (catalog vsCatalog) selectTools() (string, sdkFiles, error) {
 	return "", nil, fmt.Errorf("no SDK payloads for %s", component)
 }
 
-func parseVSCatalog(data []byte) (vsCatalog, error) {
-	var manifest vsManifest
+func fetchVSCatalog(release vsRelease) (vsCatalog, error) {
+	payload := release.Catalog
+	if !strings.HasPrefix(payload.URL, "https://download.visualstudio.microsoft.com/download/") {
+		return nil, errors.New("invalid VS 2022 catalog URL")
+	}
 
-	err := json.Unmarshal(bytes.TrimPrefix(data, []byte(vsManifestBOM)), &manifest)
+	client := *downloadClient
+
+	client.CheckRedirect = func(_ *http.Request, _ []*http.Request) error {
+		return http.ErrUseLastResponse
+	}
+
+	resp, err := client.Get(payload.URL)
 	if err != nil {
 		return nil, err
+	}
+
+	data, err := ReadResponse(resp, maxVSCatalogSize)
+	if err != nil {
+		return nil, err
+	}
+
+	return parseVSCatalog(data, release)
+}
+
+func parseVSCatalog(data []byte, release vsRelease) (vsCatalog, error) {
+	payload := release.Catalog
+
+	expected, err := parseSHA256(payload.SHA256)
+	if err != nil {
+		return nil, err
+	}
+
+	var manifest vsManifest
+
+	err = json.Unmarshal(bytes.TrimPrefix(data, []byte(vsManifestBOM)), &manifest)
+	if err != nil {
+		return nil, err
+	}
+
+	if manifest.Info != release.Info {
+		return nil, errors.New("VS 2022 catalog does not match the channel release")
+	}
+
+	// Microsoft also serves a smaller catalog at the channel's content-addressed URL.
+	// For that form HTTPS authenticates the metadata; its embedded digest detects corruption.
+	actual := sha256.Sum256(data)
+	if !bytes.Equal(actual[:], expected) {
+		compact := int64(len(data)) < payload.Size && strings.HasSuffix(payload.URL, "/"+payload.SHA256+"/VisualStudio.vsman")
+		if !compact || !validVSCatalogDigest(data, manifest.Signature) {
+			return nil, fmt.Errorf("sha256 mismatch: expected %x, got %x", expected, actual)
+		}
 	}
 
 	catalog := make(vsCatalog, len(manifest.Packages))
@@ -136,4 +196,32 @@ func parseVSCatalog(data []byte) (vsCatalog, error) {
 	}
 
 	return catalog, nil
+}
+
+func validVSCatalogDigest(data, raw []byte) bool {
+	var signature vsSignature
+
+	err := json.Unmarshal(raw, &signature)
+	if err != nil || signature.SignInfo.DigestMethod != "sha256" {
+		return false
+	}
+
+	// The digest covers the original bytes through the comma before the final signature member.
+	body := bytes.TrimSuffix(bytes.TrimSpace(data), []byte("}"))
+
+	before, ok := bytes.CutSuffix(bytes.TrimSpace(body), raw)
+	if !ok {
+		return false
+	}
+
+	key := bytes.TrimSuffix(bytes.TrimSpace(before), []byte(":"))
+
+	prefix, ok := bytes.CutSuffix(bytes.TrimSpace(key), []byte(`"signature"`))
+	if !ok {
+		return false
+	}
+
+	digest := sha256.Sum256(bytes.TrimRight(prefix, " \t\r\n"))
+
+	return bytes.Equal(digest[:], signature.SignInfo.DigestValue)
 }

@@ -20,6 +20,7 @@ const (
 
 type vsRelease struct {
 	Version semver.SemVer
+	Info    vsManifestInfo
 	Catalog vsPayload
 	License string
 }
@@ -28,14 +29,16 @@ type vsPayload struct {
 	FileName string
 	URL      string
 	SHA256   string
+	Size     int64
 }
 
 type vsChannel struct {
-	Info         vsChannelInfo
+	Info         vsManifestInfo
 	ChannelItems []vsChannelItem
 }
 
-type vsChannelInfo struct {
+type vsManifestInfo struct {
+	BuildVersion          string
 	ProductDisplayVersion string
 }
 
@@ -90,10 +93,11 @@ func parseMSVCChannel(body []byte) (vsRelease, error) {
 		}
 	}
 
-	if release.Catalog.URL == "" || release.License == "" {
-		return release, errors.New("missing VS 2022 catalog or Build Tools license")
+	if channel.Info.BuildVersion == "" || release.Catalog.URL == "" || release.License == "" {
+		return release, errors.New("missing VS 2022 build, catalog or Build Tools license")
 	}
 
+	release.Info = channel.Info
 	release.Version, err = semver.ParseSemVer(channel.Info.ProductDisplayVersion, false)
 
 	return release, err

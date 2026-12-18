@@ -109,7 +109,7 @@ func installMSVC(dst string, version semver.SemVer) error {
 
 	log.Subf("msvc: by installing MSVC, you agree to the Microsoft Build Tools license terms: %s\n", release.License)
 
-	catalog, err := fetchVSCatalog(release.Catalog)
+	catalog, err := fetchVSCatalog(release)
 	if err != nil {
 		return err
 	}
@@ -171,22 +171,6 @@ func installMSVC(dst string, version semver.SemVer) error {
 	log.Subf("msvc: compiler and SDK commands installed in %s\n", filepath.Dir(dst))
 
 	return nil
-}
-
-func fetchVSCatalog(payload vsPayload) (vsCatalog, error) {
-	path, err := DownloadTempFile(payload.URL, ".vsman", payload.SHA256)
-	if err != nil {
-		return nil, err
-	}
-
-	defer os.Remove(path)
-
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil, err
-	}
-
-	return parseVSCatalog(data)
 }
 
 func prepareMSVC(root string) error {
