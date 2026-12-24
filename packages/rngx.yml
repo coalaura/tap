@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=./schema.json
+
+description: Generate random bytes from local hardware entropy sources
+repository: coalaura/rngx
+checksums: SHA256SUMS

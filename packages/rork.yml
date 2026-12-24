@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=./schema.json
+
+description: Generate randomized bursts of low-priority background CPU activity
+repository: coalaura/rork
+checksums: SHA256SUMS

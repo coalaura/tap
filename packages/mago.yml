@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=./schema.json
+
+description: Run macOS in a local virtual machine
+repository: coalaura/mago
+checksums: SHA256SUMS
