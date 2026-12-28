@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=./schema.json
+
+description: VNC viewer for remote desktops and cropped regions
+repository: coalaura/pane
+checksums: SHA256SUMS
