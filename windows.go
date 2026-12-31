@@ -12,12 +12,13 @@ import (
 	"time"
 
 	"github.com/coalaura/semver"
+	"golang.org/x/sys/windows"
 )
 
 var msiMutex sync.Mutex
 
 func (pkg *Package) InstallMSI(path string) error {
-	return RunMSI("/i", path)
+	return pkg.runMSI("/i", path)
 }
 
 func (pkg *Package) RemoveMSI() error {
@@ -43,7 +44,16 @@ func (pkg *Package) RemoveMSI() error {
 
 	defer os.Remove(path)
 
-	return RunMSI("/x", path)
+	return pkg.runMSI("/x", path)
+}
+
+func (pkg *Package) runMSI(action, path string) error {
+	if pkg.Definition.Name != "rio" {
+		return RunMSI(action, path)
+	}
+
+	// Rio may start after the preflight check. /norestart alone only suppresses machine reboots.
+	return RunMSI(action, path, "MSIRESTARTMANAGERCONTROL=Disable")
 }
 
 func InstallGo(ver semver.SemVer) error {
@@ -117,16 +127,41 @@ func RunMSI(action, path string, properties ...string) error {
 	msiMutex.Lock()
 	defer msiMutex.Unlock()
 
+	system, err := windows.GetSystemDirectory()
+	if err != nil {
+		return err
+	}
+
+	executable := filepath.Join(system, "msiexec.exe")
 	args := append([]string{action, path, "/qn", "/norestart"}, properties...)
-	err := RunCommandOrError(filepath.Join(os.Getenv("SystemRoot"), "System32", "msiexec.exe"), args...)
 
-	var exitError *exec.ExitError
+	// /a extracts the MSVC SDK to a user-writable directory.
+	machineWide := action == "/i" || action == "/x"
+	if machineWide && !windows.GetCurrentProcessToken().IsElevated() {
+		log.Subln("requesting administrator approval for Windows Installer")
 
-	if errors.As(err, &exitError) && exitError.ExitCode() == 3010 {
+		return runElevatedMSI(executable, args)
+	}
+
+	err = RunCommandOrError(executable, args...)
+
+	exitError, exited := errors.AsType[*exec.ExitError](err)
+	if !exited {
+		return err
+	}
+
+	return msiExitError(exitError.ExitCode(), err)
+}
+
+func msiExitError(code int, cause error) error {
+	switch code {
+	case int(windows.ERROR_SUCCESS_REBOOT_REQUIRED):
 		log.Warnln("done; restart required")
 
 		return nil
+	case int(windows.ERROR_INSTALL_PACKAGE_REJECTED):
+		return fmt.Errorf("%w; ask your administrator to check Windows Installer policies", cause)
 	}
 
-	return err
+	return cause
 }

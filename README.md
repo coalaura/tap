@@ -85,7 +85,7 @@ Tap finds installed packages at these configured locations, rather than searchin
 On Windows, `tap get` adds missing binary directories to your user PATH, even for packages that are already up to date. Open a new terminal to pick up changes. `tap rm` only removes entries Tap added and keeps shared directories such as `%USERPROFILE%\.bin` while they still contain commands, including `tap.exe`.
 
 - **Linux:** Tap checks versions first and uses `sudo` only when an installation or self-update is needed and the destination requires it, with a retry if a later write fails. Already up-to-date packages and `get --dry` do not prompt for elevation.
-- **Windows:** MSI packages require administrator privileges. Tap does not automatically elevate.
+- **Windows:** When installing, updating or removing Go, OpenSSL or Rio, Tap requests administrator approval through UAC for each machine-wide Windows Installer operation unless Tap is already elevated. Version checks, dry runs and MSVC SDK extraction do not request elevation.
 - **Downloads:** SHA-256 checksums and installed versions are verified. Latest-version checks do not use the GitHub API. For a higher API request budget when fetching release assets, optionally add `github_token: "YOUR_TOKEN"` to `~/.config/tap.yml`. A non-empty `GITHUB_TOKEN` environment variable takes precedence.
 
 ### Package notes
@@ -97,7 +97,7 @@ On Windows, `tap get` adds missing binary directories to your user PATH, even fo
 - **PACE:** Requires the exact matching Go release. Use `tap get go pace` to update both in order. Replacing Go's directory on Linux removes PACE, so reinstall PACE afterwards if updating Go separately.
 - **Companions:** `findutils` includes `find`, `locate`, `updatedb` and `xargs`; `age` includes `age-keygen`; PACE includes `compilepe` and `asmpe`. Companions are installed and removed together.
 - **diffutils:** Uses a multi-call binary: `diffutils diff ...` or `diffutils cmp ...`.
-- **Rio:** Windows uses the official MSI. Linux extracts the executable from the upstream DEB; shared-library dependencies must already be installed, and desktop files, icons and terminfo are not installed. Linux selects Wayland or X11 from `XDG_SESSION_TYPE`, falling back to Wayland when `WAYLAND_DISPLAY` is set and X11 otherwise. Use `tap get rio:wayland` or `tap get rio:x11` to select explicitly. Both variants use the same Windows MSI.
+- **Rio:** Windows uses the official MSI. Close all Rio windows and run Tap from another terminal to install, update or remove Rio. Linux extracts the executable from the upstream DEB; shared-library dependencies must already be installed, and desktop files, icons and terminfo are not installed. Linux selects Wayland or X11 from `XDG_SESSION_TYPE`, falling back to Wayland when `WAYLAND_DISPLAY` is set and X11 otherwise. Use `tap get rio:wayland` or `tap get rio:x11` to select explicitly. Both variants use the same Windows MSI.
 - **Removal:** `rm` removes executables, or the complete toolchain directory for Go, MSVC, Rust and Zig. Bun's cache, configuration and other user data remain. Removing Go or Rio on Windows downloads the matching official MSI and requires an MSI-installed distribution.
 
 ## Add a package
